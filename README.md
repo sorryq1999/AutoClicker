@@ -7,6 +7,11 @@
 
 Скачайте `AutoClicker.zip`, распакуйте и запустите `AutoClicker.exe`.
 
+<img width="560" height="760" alt="image" src="https://github.com/user-attachments/assets/26dfd0d1-d3cb-4e51-aa8e-c4fc3be59b29" />
+<img width="556" height="746" alt="image" src="https://github.com/user-attachments/assets/50dad5a2-909f-4259-a7b2-4e1a5663c633" />
+
+
+
 ---
 
 ## Возможности
