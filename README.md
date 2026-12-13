@@ -7,9 +7,6 @@
 
 Скачайте `AutoClicker.zip`, распакуйте и запустите `AutoClicker.exe`.
 
-<img width="562" height="747" alt="image" src="https://github.com/user-attachments/assets/73f8d160-d7af-4f6f-8b9a-d28850f7b5eb" />
-
-
 ---
 
 ## Возможности
@@ -27,6 +24,7 @@
 - Поверх всех окон, звук при старте/остановке, индикатор работы в заголовке
 - Кнопка перезапуска от имени администратора (для игр, запущенных от администратора)
 - Настройки сохраняются в `autoclicker.ini` рядом с программой
+- Интерфейс на русском и английском: язык выбирается по Windows, переключается кнопкой в окне
 
 ## Если Windows показывает «Система Windows защитила ваш компьютер»
 
@@ -56,10 +54,28 @@ sh build.sh
 
 ## English
 
-Lightweight auto clicker for Windows (mouse or keyboard, adjustable CPS, custom hotkey incl. mouse side buttons,
-toggle or hold-to-click, click-and-hold mode, emergency stop on Esc). Single ~100 KB portable `.exe`, no install,
-no ads, open source (C / Win32 API). The UI is in Russian.
-**[Download the latest release](../../releases/latest).**
+**Free, lightweight auto clicker for Windows.** Single ~110 KB portable `.exe`: no installer, no ads, no internet access. Open source (C / Win32 API).
+The interface is available in **English and Russian** (picked automatically from your Windows language, switchable in the window).
+
+### ⬇️ [Download the latest version](../../releases/latest)
+
+Download `AutoClicker.zip`, unzip it and run `AutoClicker.exe`.
+
+**Features**
+- Interval (h / min / sec / ms) or clicks per second, up to ~1000 CPS, optional random offset
+- Click hold time — helps when a game ignores instant clicks
+- Mouse (left / right / middle) or any keyboard key, including combos like `Ctrl+C`
+- Single click, double click or **Hold down** (keeps the button pressed)
+- Repeat N times, for N seconds or until stopped
+- Current cursor position or a fixed point picked on screen
+- Hotkey: any key or combo, **mouse wheel or side buttons (Mouse 4 / Mouse 5)**
+- **Press to toggle** or **hold to click** activation
+- Esc emergency stop, always on top, sound, running indicator, "Run as admin" button
+
+**"Windows protected your PC"?** The app isn't signed with a paid certificate. Click **More info → Run anyway**.
+
+**Not working in a game?** Set hold time to 20–50 ms, run as admin if the game runs as admin, use windowed / borderless mode.
+Games with anti-cheat may block simulated input; using auto clickers may break the rules of online games.
 
 ## Лицензия
 

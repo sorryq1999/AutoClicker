@@ -41,3 +41,21 @@
 #define IDC_STOP        1061
 #define IDC_STATUS      1062
 #define IDC_ADMIN       1063
+
+#define IDC_LANG        1064
+#define IDC_G_SPEED     2001
+#define IDC_L_H         2002
+#define IDC_L_M         2003
+#define IDC_L_S         2004
+#define IDC_L_MS        2005
+#define IDC_L_RANDMS    2006
+#define IDC_L_HOLD      2007
+#define IDC_L_HOLDHINT  2008
+#define IDC_G_ACTION    2009
+#define IDC_L_TYPE      2010
+#define IDC_G_REPEAT    2011
+#define IDC_L_TIMES     2012
+#define IDC_L_DUR       2013
+#define IDC_G_POS       2014
+#define IDC_G_START     2015
+#define IDC_L_HK        2016

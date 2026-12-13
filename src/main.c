@@ -1,4 +1,4 @@
-// Автокликер 2.0 — Win32, без зависимостей.
+// Автокликер 2.1 (RU/EN) — Win32, без зависимостей.
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -28,7 +28,10 @@
 #define TYPE_DOUBLE 1
 #define TYPE_HOLD   2
 
-static const WCHAR *APP_TITLE = L"Автокликер";
+static int g_en;                     // 1 — английский интерфейс
+static int g_langSetting;            // 0 авто, 1 русский, 2 английский
+#define T(ru, en) (g_en ? (en) : (ru))
+#define APP_TITLE T(L"Автокликер", L"AutoClicker")
 
 typedef struct {
     double interval, rnd, hold, duration;
@@ -121,9 +124,9 @@ static void KeyName(UINT vk, UINT mods, WCHAR *out, int n) {
     if (mods & MOD_SHIFT)   wcscat(out, L"Shift+");
     if (mods & MOD_WIN)     wcscat(out, L"Win+");
     WCHAR nm[64] = L"";
-    if (vk == VK_MBUTTON) wcscpy(nm, L"Колёсико мыши");
-    else if (vk == VK_XBUTTON1) wcscpy(nm, L"Мышь 4 (назад)");
-    else if (vk == VK_XBUTTON2) wcscpy(nm, L"Мышь 5 (вперёд)");
+    if (vk == VK_MBUTTON) wcscpy(nm, T(L"Колёсико мыши", L"Mouse wheel"));
+    else if (vk == VK_XBUTTON1) wcscpy(nm, T(L"Мышь 4 (назад)", L"Mouse 4 (back)"));
+    else if (vk == VK_XBUTTON2) wcscpy(nm, T(L"Мышь 5 (вперёд)", L"Mouse 5 (forward)"));
     else if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) swprintf(nm, 64, L"%lc", (WCHAR)vk);
     else if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) swprintf(nm, 64, L"Num %d", vk - VK_NUMPAD0);
     else {
@@ -334,6 +337,78 @@ static DWORD WINAPI HookThread(LPVOID p) {
     return 0;
 }
 
+
+// ---------------- язык интерфейса ----------------
+static int DetectEnglish(void) {
+    LANGID l = PRIMARYLANGID(GetUserDefaultUILanguage());
+    return !(l == LANG_RUSSIAN || l == LANG_BELARUSIAN || l == LANG_KAZAK || l == LANG_KYRGYZ);
+}
+
+static void FillCombo(int id, const WCHAR *const *items, int n) {
+    int sel = ComboSel(id);
+    SendDlgItemMessageW(g_hwnd, id, CB_RESETCONTENT, 0, 0);
+    for (int i = 0; i < n; ++i) SendDlgItemMessageW(g_hwnd, id, CB_ADDSTRING, 0, (LPARAM)items[i]);
+    SendDlgItemMessageW(g_hwnd, id, CB_SETCURSEL, sel < 0 ? 0 : sel, 0);
+}
+
+static void FillCombos(void) {
+    const WCHAR *btns[] = {T(L"Левая", L"Left"), T(L"Правая", L"Right"), T(L"Средняя", L"Middle")};
+    const WCHAR *types[] = {T(L"Одинарный", L"Single"), T(L"Двойной", L"Double"), T(L"Зажать", L"Hold down")};
+    const WCHAR *acts[] = {T(L"Нажал — вкл/выкл", L"Press to toggle"), T(L"Пока держу", L"Hold to click")};
+    FillCombo(IDC_BTN, btns, 3);
+    FillCombo(IDC_TYPE, types, 3);
+    FillCombo(IDC_ACTIVATION, acts, 2);
+}
+
+static const struct { int id; const WCHAR *ru, *en; } kTexts[] = {
+    {IDC_G_SPEED,    L"Скорость", L"Speed"},
+    {IDC_R_INTERVAL, L"Интервал:", L"Interval:"},
+    {IDC_R_CPS,      L"Кликов в сек:", L"Clicks/sec:"},
+    {IDC_L_H,        L"ч", L"h"},
+    {IDC_L_M,        L"мин", L"min"},
+    {IDC_L_S,        L"сек", L"sec"},
+    {IDC_L_MS,       L"мс", L"ms"},
+    {IDC_RAND,       L"Случайный разброс ±", L"Random offset ±"},
+    {IDC_L_RANDMS,   L"мс", L"ms"},
+    {IDC_L_HOLD,     L"Удержание:", L"Hold time:"},
+    {IDC_L_HOLDHINT, L"мс   (игра не видит клики? поставьте 20–50)", L"ms   (game ignores clicks? try 20–50)"},
+    {IDC_G_ACTION,   L"Действие", L"Action"},
+    {IDC_R_MOUSE,    L"Мышь", L"Mouse"},
+    {IDC_R_KEY,      L"Клавиша", L"Key"},
+    {IDC_L_TYPE,     L"Тип:", L"Type:"},
+    {IDC_G_REPEAT,   L"Повтор", L"Repeat"},
+    {IDC_R_TIMES,    L"Повторить", L"Repeat"},
+    {IDC_R_DUR,      L"В течение", L"For"},
+    {IDC_R_UNTIL,    L"До остановки", L"Until stopped"},
+    {IDC_L_TIMES,    L"раз", L"times"},
+    {IDC_L_DUR,      L"сек", L"sec"},
+    {IDC_G_POS,      L"Позиция курсора (для мыши)", L"Cursor position (mouse only)"},
+    {IDC_R_CUR,      L"Текущая", L"Current"},
+    {IDC_R_FIX,      L"Фиксир.", L"Fixed"},
+    {IDC_PICK,       L"Выбрать точку", L"Pick point"},
+    {IDC_G_START,    L"Запуск", L"Start / stop"},
+    {IDC_L_HK,       L"Клавиша:", L"Hotkey:"},
+    {IDC_ESC,        L"Esc — аварийный стоп", L"Esc = emergency stop"},
+    {IDC_SOUND,      L"Звук", L"Sound"},
+    {IDC_TOPMOST,    L"Поверх всех окон", L"Always on top"},
+    {IDC_ADMIN,      L"Запуск от админа", L"Run as admin"},
+    {IDC_LANG,       L"English", L"Русский"},
+};
+
+static void UpdateLabels(void);
+static void UpdateHint(void);
+static void SetTitle(void);
+
+static void ApplyLanguage(void) {
+    for (unsigned i = 0; i < sizeof(kTexts) / sizeof(kTexts[0]); ++i)
+        SetDlgItemTextW(g_hwnd, kTexts[i].id, g_en ? kTexts[i].en : kTexts[i].ru);
+    FillCombos();
+    UpdateLabels();
+    UpdateHint();
+    SetTitle();
+    if (!g_running && !g_capture && !g_picking) SetDlgItemTextW(g_hwnd, IDC_STATUS, T(L"Остановлено", L"Stopped"));
+}
+
 // ---------------- настройки ----------------
 static void IniPath(void) {
     WCHAR dir[MAX_PATH];
@@ -409,6 +484,7 @@ static void SaveSettings(void) {
     SaveInt(L"topmost", IsChecked(IDC_TOPMOST));
     SaveInt(L"hk_vk", g_hkVk); SaveInt(L"hk_mods", g_hkMods);
     SaveInt(L"act_vk", g_actVk); SaveInt(L"act_mods", g_actMods);
+    SaveInt(L"lang", g_langSetting);
 }
 
 // ---------------- интерфейс ----------------
@@ -427,11 +503,11 @@ static double GetIntervalSec(int *ok) {
 static void UpdateHint(void) {
     int ok; double iv = GetIntervalSec(&ok);
     WCHAR b[128];
-    if (ComboSel(IDC_TYPE) == TYPE_HOLD) wcscpy(b, L"в режиме «Зажать» не используется");
-    else if (!ok) wcscpy(b, L"проверьте числа");
+    if (ComboSel(IDC_TYPE) == TYPE_HOLD) wcscpy(b, T(L"в режиме «Зажать» не используется", L"not used in Hold down mode"));
+    else if (!ok) wcscpy(b, T(L"проверьте числа", L"check the numbers"));
     else {
         if (iv < 0.001) iv = 0.001;
-        swprintf(b, 128, L"≈ %.4g кл/сек  (интервал %.4g мс)", 1.0 / iv, iv * 1000.0);
+        swprintf(b, 128, T(L"≈ %.4g кл/сек  (интервал %.4g мс)", L"≈ %.4g clicks/s  (interval %.4g ms)"), 1.0 / iv, iv * 1000.0);
     }
     SetDlgItemTextW(g_hwnd, IDC_HINT, b);
 }
@@ -441,16 +517,16 @@ static void HotkeyText(WCHAR *b, int n) { KeyName(g_hkVk, g_hkMods, b, n); }
 static void UpdateLabels(void) {
     WCHAR hk[96], b[160];
     HotkeyText(hk, 96);
-    const WCHAR *hint = g_activation ? L"держать" : L"";
+    const WCHAR *hint = g_activation ? T(L"держать", L"hold") : L"";
     if (g_activation) {
-        swprintf(b, 160, L"Старт (%ls: %ls)", hint, hk); SetDlgItemTextW(g_hwnd, IDC_START, b);
-        swprintf(b, 160, L"Стоп (отпустить %ls)", hk);  SetDlgItemTextW(g_hwnd, IDC_STOP, b);
+        swprintf(b, 160, T(L"Старт (%ls: %ls)", L"Start (%ls: %ls)"), hint, hk); SetDlgItemTextW(g_hwnd, IDC_START, b);
+        swprintf(b, 160, T(L"Стоп (отпустить %ls)", L"Stop (release %ls)"), hk);  SetDlgItemTextW(g_hwnd, IDC_STOP, b);
     } else {
-        swprintf(b, 160, L"Старт (%ls)", hk); SetDlgItemTextW(g_hwnd, IDC_START, b);
-        swprintf(b, 160, L"Стоп (%ls)", hk);  SetDlgItemTextW(g_hwnd, IDC_STOP, b);
+        swprintf(b, 160, T(L"Старт (%ls)", L"Start (%ls)"), hk); SetDlgItemTextW(g_hwnd, IDC_START, b);
+        swprintf(b, 160, T(L"Стоп (%ls)", L"Stop (%ls)"), hk);  SetDlgItemTextW(g_hwnd, IDC_STOP, b);
     }
-    SetDlgItemTextW(g_hwnd, IDC_HKBTN, g_capture == 1 ? L"Нажмите…" : hk);
-    if (g_capture == 2) SetDlgItemTextW(g_hwnd, IDC_KEYBTN, L"Нажмите…");
+    SetDlgItemTextW(g_hwnd, IDC_HKBTN, g_capture == 1 ? T(L"Нажмите…", L"Press…") : hk);
+    if (g_capture == 2) SetDlgItemTextW(g_hwnd, IDC_KEYBTN, T(L"Нажмите…", L"Press…"));
     else { KeyName(g_actVk, g_actMods, b, 160); SetDlgItemTextW(g_hwnd, IDC_KEYBTN, b); }
 }
 
@@ -491,8 +567,8 @@ static void ApplyTopmost(void) {
 
 static void SetTitle(void) {
     WCHAR b[96];
-    if (g_running) swprintf(b, 96, L"● РАБОТАЕТ — %ls", APP_TITLE);
-    else swprintf(b, 96, L"%ls%ls", APP_TITLE, g_elevated ? L" (администратор)" : L"");
+    if (g_running) swprintf(b, 96, T(L"● РАБОТАЕТ — %ls", L"● RUNNING — %ls"), APP_TITLE);
+    else swprintf(b, 96, L"%ls%ls", APP_TITLE, g_elevated ? T(L" (администратор)", L" (admin)") : L"");
     SetWindowTextW(g_hwnd, b);
 }
 
@@ -502,20 +578,20 @@ static void Start(void) {
     Cfg c = {0};
     c.type = ComboSel(IDC_TYPE);
     if (c.type < 0 || c.type > 2) c.type = 0;
-    if (!ok && c.type != TYPE_HOLD) { Err(L"Проверьте интервал / количество кликов в секунду."); return; }
+    if (!ok && c.type != TYPE_HOLD) { Err(T(L"Проверьте интервал / количество кликов в секунду.", L"Check the interval / clicks per second.")); return; }
     c.interval = iv < 0.001 ? 0.001 : iv;
     c.rnd = IsChecked(IDC_RAND) ? GetNum(IDC_RANDMS) / 1000.0 : 0;
     if (c.rnd < 0) c.rnd = 0;
     c.hold = GetNum(IDC_HOLDMS) / 1000.0;
     if (c.hold < 0) c.hold = 0;
-    if (c.hold > 10) { Err(L"Удержание клика слишком большое (максимум 10000 мс)."); return; }
+    if (c.hold > 10) { Err(T(L"Удержание клика слишком большое (максимум 10000 мс).", L"Hold time is too long (max 10000 ms).")); return; }
     if (IsChecked(IDC_R_TIMES) && c.type != TYPE_HOLD) {
         c.times = (LONG)GetNum(IDC_TIMES);
-        if (c.times < 1) { Err(L"Количество повторов должно быть не меньше 1."); return; }
+        if (c.times < 1) { Err(T(L"Количество повторов должно быть не меньше 1.", L"Repeat count must be at least 1.")); return; }
     }
     if (IsChecked(IDC_R_DUR)) {
         c.duration = GetNum(IDC_DUR);
-        if (c.duration <= 0) { Err(L"Время работы должно быть больше 0 секунд."); return; }
+        if (c.duration <= 0) { Err(T(L"Время работы должно быть больше 0 секунд.", L"Duration must be greater than 0 seconds.")); return; }
     }
     c.isKey = IsChecked(IDC_R_KEY);
     c.button = ComboSel(IDC_BTN);
@@ -523,10 +599,10 @@ static void Start(void) {
     c.vk = g_actVk; c.mods = g_actMods;
     if (!c.isKey && IsChecked(IDC_R_FIX)) { c.fixed = 1; c.x = (int)GetNum(IDC_X); c.y = (int)GetNum(IDC_Y); }
     if (c.isKey && c.vk == g_hkVk) {
-        Err(L"Нажимаемая клавиша совпадает с клавишей запуска."); return;
+        Err(T(L"Нажимаемая клавиша совпадает с клавишей запуска.", L"The key to press is the same as the start/stop hotkey.")); return;
     }
     if (!c.isKey && c.button == 2 && g_hkVk == VK_MBUTTON) {
-        Err(L"Нельзя кликать колёсиком, когда оно же назначено клавишей запуска."); return;
+        Err(T(L"Нельзя кликать колёсиком, когда оно же назначено клавишей запуска.", L"Can't click the middle button while it is also the start/stop hotkey.")); return;
     }
     SaveSettings();
     g_cfg = c;
@@ -545,11 +621,11 @@ static void Stop(void) { if (g_running) SetEvent(g_stopEvt); }
 
 static void BeginCapture(int what) {
     if (g_running || g_picking) return;
-    if (g_capture == what) { g_capture = 0; UpdateLabels(); SetStatus(L"Отменено"); return; }
+    if (g_capture == what) { g_capture = 0; UpdateLabels(); SetStatus(T(L"Отменено", L"Cancelled")); return; }
     g_capture = what;
     UpdateLabels();
-    SetStatus(what == 1 ? L"Нажмите клавишу, колёсико или боковую кнопку мыши"
-                        : L"Нажмите клавишу (можно с Ctrl/Alt/Shift)");
+    SetStatus(what == 1 ? T(L"Нажмите клавишу, колёсико или боковую кнопку мыши", L"Press a key, the mouse wheel or a side mouse button")
+                        : T(L"Нажмите клавишу (можно с Ctrl/Alt/Shift)", L"Press a key (Ctrl/Alt/Shift allowed)"));
 }
 
 static void EndCapture(UINT vk, UINT mods) {
@@ -557,17 +633,17 @@ static void EndCapture(UINT vk, UINT mods) {
     g_capture = 0;
     if (what == 1) {
         if (IsChecked(IDC_R_KEY) && vk == g_actVk) {
-            MessageBoxW(g_hwnd, L"Эта клавиша уже выбрана как нажимаемая. Выберите другую.", APP_TITLE, MB_ICONWARNING);
+            MessageBoxW(g_hwnd, T(L"Эта клавиша уже выбрана как нажимаемая. Выберите другую.", L"This key is already the key to press. Choose another one."), APP_TITLE, MB_ICONWARNING);
         } else { g_hkMods = mods; g_hkVk = vk; }
     } else if (what == 2) {
         if (IsMouseVk(vk)) { /* кнопки мыши выбираются в списке «Мышь» */ }
         else if (vk == g_hkVk)
-            MessageBoxW(g_hwnd, L"Это клавиша запуска. Выберите другую.", APP_TITLE, MB_ICONWARNING);
+            MessageBoxW(g_hwnd, T(L"Это клавиша запуска. Выберите другую.", L"This is the start/stop hotkey. Choose another one."), APP_TITLE, MB_ICONWARNING);
         else { g_actVk = vk; g_actMods = mods; }
     }
     g_hkDown = 0;
     UpdateLabels();
-    SetStatus(L"Остановлено");
+    SetStatus(T(L"Остановлено", L"Stopped"));
     SaveSettings();
 }
 
@@ -600,13 +676,11 @@ static INT_PTR CALLBACK DlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         HICON ic = LoadIconW(g_inst, MAKEINTRESOURCEW(IDI_APP));
         SendMessageW(h, WM_SETICON, ICON_BIG, (LPARAM)ic);
         SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)ic);
-        const WCHAR *btns[] = {L"Левая", L"Правая", L"Средняя"};
-        for (int i = 0; i < 3; ++i) SendDlgItemMessageW(h, IDC_BTN, CB_ADDSTRING, 0, (LPARAM)btns[i]);
-        const WCHAR *types[] = {L"Одинарный", L"Двойной", L"Зажать"};
-        for (int i = 0; i < 3; ++i) SendDlgItemMessageW(h, IDC_TYPE, CB_ADDSTRING, 0, (LPARAM)types[i]);
-        SendDlgItemMessageW(h, IDC_ACTIVATION, CB_ADDSTRING, 0, (LPARAM)L"Нажал — вкл/выкл");
-        SendDlgItemMessageW(h, IDC_ACTIVATION, CB_ADDSTRING, 0, (LPARAM)L"Пока держу");
+        g_langSetting = LoadInt(L"lang", 0) % 3;
+        g_en = g_langSetting == 0 ? DetectEnglish() : g_langSetting == 2;
+        FillCombos();
         LoadSettings();
+        ApplyLanguage();
         g_elevated = IsElevated();
         if (g_elevated) ShowWindow(GetDlgItem(h, IDC_ADMIN), SW_HIDE);
         UpdateLabels();
@@ -633,9 +707,9 @@ static INT_PTR CALLBACK DlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (g_running) {
             WCHAR hk[96], b[200]; HotkeyText(hk, 96);
             if (g_cfg.type == TYPE_HOLD)
-                swprintf(b, 200, L"Зажато · %.1f с", Now() - g_startTime);
+                swprintf(b, 200, T(L"Зажато · %.1f с", L"Holding · %.1f s"), Now() - g_startTime);
             else
-                swprintf(b, 200, L"Работает · выполнено: %ld · %.1f с", g_count, Now() - g_startTime);
+                swprintf(b, 200, T(L"Работает · выполнено: %ld · %.1f с", L"Running · done: %ld · %.1f s"), g_count, Now() - g_startTime);
             SetStatus(b);
         }
         return TRUE;
@@ -644,8 +718,8 @@ static INT_PTR CALLBACK DlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         g_running = 0;
         WCHAR b[120];
         double t = Now() - g_startTime;
-        if (g_cfg.type == TYPE_HOLD) swprintf(b, 120, L"Остановлено · было зажато %.1f с", t);
-        else swprintf(b, 120, L"Остановлено · выполнено: %ld за %.1f с", g_count, t);
+        if (g_cfg.type == TYPE_HOLD) swprintf(b, 120, T(L"Остановлено · было зажато %.1f с", L"Stopped · held for %.1f s"), t);
+        else swprintf(b, 120, T(L"Остановлено · выполнено: %ld за %.1f с", L"Stopped · done: %ld in %.1f s"), g_count, t);
         SetStatus(b);
         if (IsChecked(IDC_SOUND)) Beep(700, 40);
         UpdateStates();
@@ -658,7 +732,7 @@ static INT_PTR CALLBACK DlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_PICKED: {
         SetNum(IDC_X, (double)(int)wp); SetNum(IDC_Y, (double)(int)lp);
         CheckRadioButton(h, IDC_R_CUR, IDC_R_FIX, IDC_R_FIX);
-        WCHAR b[80]; swprintf(b, 80, L"Точка выбрана: %d, %d", (int)wp, (int)lp); SetStatus(b);
+        WCHAR b[80]; swprintf(b, 80, T(L"Точка выбрана: %d, %d", L"Point selected: %d, %d"), (int)wp, (int)lp); SetStatus(b);
         return TRUE;
     }
     case WM_APP_PICKDONE:
@@ -675,10 +749,16 @@ static INT_PTR CALLBACK DlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case IDC_HKBTN: BeginCapture(1); break;
         case IDC_KEYBTN: BeginCapture(2); break;
         case IDC_ADMIN: RestartAsAdmin(); break;
+        case IDC_LANG:
+            g_en = !g_en;
+            g_langSetting = g_en ? 2 : 1;
+            ApplyLanguage();
+            SaveSettings();
+            break;
         case IDC_PICK:
             if (!g_picking && !g_running) {
                 g_picking = 1;
-                SetStatus(L"Кликните в нужное место экрана…");
+                SetStatus(T(L"Кликните в нужное место экрана…", L"Click the spot on the screen…"));
                 ShowWindow(h, SW_MINIMIZE);
             }
             break;
@@ -721,8 +801,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR cmd, int show) {
         if (GetLastError() != ERROR_ALREADY_EXISTS) break;
         CloseHandle(g_mutex); g_mutex = NULL;
         if (i == 19) {
-            HWND w = FindWindowW(L"#32770", APP_TITLE);
-            if (!w) w = FindWindowW(L"#32770", L"Автокликер (администратор)");
+            const WCHAR *titles[] = {L"Автокликер", L"Автокликер (администратор)", L"AutoClicker", L"AutoClicker (admin)"};
+            HWND w = NULL;
+            for (int k = 0; k < 4 && !w; ++k) w = FindWindowW(L"#32770", titles[k]);
             if (w) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); }
             return 0;
         }
