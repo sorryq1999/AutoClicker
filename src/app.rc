@@ -1,0 +1,99 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include <commctrl.h>
+#include "resource.h"
+
+IDI_APP ICON "app.ico"
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 2,0,0,0
+PRODUCTVERSION 2,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041904B0"
+    BEGIN
+      VALUE "FileDescription", "Автокликер"
+      VALUE "ProductName", "Автокликер"
+      VALUE "FileVersion", "2.0"
+      VALUE "ProductVersion", "2.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x419, 1200
+  END
+END
+
+IDD_MAIN DIALOGEX 0, 0, 282, 288
+STYLE DS_SETFONT | DS_CENTER | WS_MINIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Автокликер"
+FONT 9, "Segoe UI", 400, 0, 0xCC
+BEGIN
+    // ---------- Скорость ----------
+    GROUPBOX        "Скорость", -1, 7, 4, 268, 78
+    AUTORADIOBUTTON "Интервал:", IDC_R_INTERVAL, 14, 18, 52, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "Кликов в сек:", IDC_R_CPS, 14, 34, 58, 10
+    EDITTEXT        IDC_H, 68, 16, 26, 13, ES_RIGHT | ES_AUTOHSCROLL | WS_GROUP
+    LTEXT           "ч", -1, 97, 18, 8, 10
+    EDITTEXT        IDC_M, 107, 16, 26, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "мин", -1, 136, 18, 16, 10
+    EDITTEXT        IDC_S, 154, 16, 26, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "сек", -1, 183, 18, 14, 10
+    EDITTEXT        IDC_MS, 199, 16, 34, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "мс", -1, 236, 18, 14, 10
+    EDITTEXT        IDC_CPS, 76, 32, 40, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "", IDC_HINT, 124, 34, 148, 10
+    AUTOCHECKBOX    "Случайный разброс ±", IDC_RAND, 14, 50, 92, 10, WS_TABSTOP
+    EDITTEXT        IDC_RANDMS, 108, 48, 30, 13, ES_RIGHT | ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "мс", -1, 141, 50, 14, 10
+    LTEXT           "Удержание:", -1, 14, 66, 62, 10
+    EDITTEXT        IDC_HOLDMS, 78, 64, 30, 13, ES_RIGHT | ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "мс   (игра не видит клики? поставьте 20–50)", -1, 111, 66, 162, 10
+
+    // ---------- Действие ----------
+    GROUPBOX        "Действие", -1, 7, 86, 132, 66
+    AUTORADIOBUTTON "Мышь", IDC_R_MOUSE, 14, 100, 42, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "Клавиша", IDC_R_KEY, 14, 117, 44, 10
+    COMBOBOX        IDC_BTN, 60, 98, 72, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP | WS_GROUP
+    PUSHBUTTON      "", IDC_KEYBTN, 60, 114, 72, 15
+    LTEXT           "Тип:", -1, 14, 135, 40, 10
+    COMBOBOX        IDC_TYPE, 60, 133, 72, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+
+    // ---------- Повтор ----------
+    GROUPBOX        "Повтор", -1, 143, 86, 132, 66
+    AUTORADIOBUTTON "Повторить", IDC_R_TIMES, 150, 100, 48, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "В течение", IDC_R_DUR, 150, 117, 48, 10
+    AUTORADIOBUTTON "До остановки", IDC_R_UNTIL, 150, 135, 80, 10
+    EDITTEXT        IDC_TIMES, 200, 98, 44, 13, ES_RIGHT | ES_NUMBER | ES_AUTOHSCROLL | WS_GROUP
+    LTEXT           "раз", -1, 248, 100, 20, 10
+    EDITTEXT        IDC_DUR, 200, 115, 44, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "сек", -1, 248, 117, 20, 10
+
+    // ---------- Позиция ----------
+    GROUPBOX        "Позиция курсора (для мыши)", -1, 7, 156, 268, 32
+    AUTORADIOBUTTON "Текущая", IDC_R_CUR, 14, 171, 44, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "Фиксир.", IDC_R_FIX, 60, 171, 44, 10
+    PUSHBUTTON      "Выбрать точку", IDC_PICK, 108, 168, 62, 15, WS_GROUP
+    LTEXT           "X", -1, 176, 171, 8, 10
+    EDITTEXT        IDC_X, 185, 169, 36, 13, ES_RIGHT | ES_AUTOHSCROLL
+    LTEXT           "Y", -1, 226, 171, 8, 10
+    EDITTEXT        IDC_Y, 235, 169, 34, 13, ES_RIGHT | ES_AUTOHSCROLL
+
+    // ---------- Запуск ----------
+    GROUPBOX        "Запуск", -1, 7, 192, 268, 46
+    LTEXT           "Клавиша:", -1, 14, 207, 36, 10
+    PUSHBUTTON      "", IDC_HKBTN, 52, 204, 118, 15
+    COMBOBOX        IDC_ACTIVATION, 176, 205, 92, 40, CBS_DROPDOWNLIST | WS_TABSTOP
+    AUTOCHECKBOX    "Esc — аварийный стоп", IDC_ESC, 14, 224, 92, 10, WS_TABSTOP
+    AUTOCHECKBOX    "Звук", IDC_SOUND, 110, 224, 34, 10, WS_TABSTOP
+    AUTOCHECKBOX    "Поверх всех окон", IDC_TOPMOST, 150, 224, 80, 10, WS_TABSTOP
+
+    PUSHBUTTON      "Старт", IDC_START, 7, 243, 132, 24
+    PUSHBUTTON      "Стоп", IDC_STOP, 143, 243, 132, 24
+    LTEXT           "Остановлено", IDC_STATUS, 7, 274, 180, 10
+    PUSHBUTTON      "Запуск от админа", IDC_ADMIN, 192, 271, 83, 14
+END
